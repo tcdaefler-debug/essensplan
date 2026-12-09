@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Essensplan">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<title>Aldi-Wochenplan</title>
+<meta name="claude:search" content="Ein einfacher, handyfreundlicher vegetarischer Essensplan mit wenig Kochen und vielen Heißluftfritteusen-Gerichten. Die Startseite zeigt nur, was heute dran ist, als große Karten. Jede Woche wechseln die Gerichte; was schmeckt, markiert man mit einem Herz und es kommt öfter. Die Einkaufsliste für Aldi oder Picnic mit Schätzpreisen rechnet sich aus dem Wochenplan. Schlichte weiße Liste mit blauen Punkten, ähnlich einer Meal-Planner-App.">
+<style>
+/* VOICE everyday, locker, null Nachdenken
+   IDEA ein Zettel am Kühlschrank: heute, vier Karten, fertig
+   PICTURE die Karten des Tages selbst, groß, mit Zeit-Etikett und Herz
+   COLOUR weiß, schwarz, ein klares Blau, zartes Gelb für Mensa, Grau für Erledigtes
+   TYPE Systemschrift wie eine iPhone-Liste
+   LAYOUT grünes Band mit Tag und Pfeilen, drei große Reiter, Karten in einer Spalte (max 640px) */
+:root{color-scheme:light dark;--f:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,system-ui,sans-serif;--bg:light-dark(#ffffff,#000000);--ink:light-dark(#111111,#f2f2f2);--mut:light-dark(#8a9099,#8e8e93);--g:#1a8cff;--c:#1a8cff;--lem:light-dark(#fff7d9,#2b2610);--soft:light-dark(#f3f4f6,#1c1c1e);--line:light-dark(#dfe2e6,#2c2c2e);--done:light-dark(#f4f5f6,#111113)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--f);overflow-x:clip}
+h1,h2,h3{font-family:var(--f);letter-spacing:-.01em;line-height:1.1;margin:0}
+h2{font-size:20px;font-weight:800;margin:22px 0 8px}
+.wrap{max-width:640px;margin:0 auto}
+.top{background:var(--bg);color:var(--ink);padding:10px max(4vw,12px) 4px;padding-top:max(10px,env(safe-area-inset-top,0px))}
+.dn{display:grid;grid-template-columns:minmax(0,1fr) 40px 40px;align-items:center;gap:4px;grid-template-areas:'t p n'}
+.dn h1{font-size:32px;font-weight:800;grid-area:t}#prev{grid-area:p}#next{grid-area:n}
+.dn small{display:block;font:500 14px var(--f);color:var(--mut);margin-top:3px;letter-spacing:0}
+.ar{width:40px;height:40px;border-radius:50%;border:0;background:none;color:var(--c);font:400 30px var(--f);cursor:pointer}
+.ar:disabled{opacity:.35;cursor:default}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding:4px 8px max(4px,env(safe-area-inset-bottom,0px))}
+.nav a{padding:8px 4px;text-decoration:none;color:var(--mut);font-weight:700;font-size:14px;min-height:48px;display:flex;align-items:center;justify-content:center;border-top:3px solid transparent}
+.nav a.on{color:var(--c);border-top-color:var(--c)}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+main{padding:4px max(4vw,12px) 90px}
+.view{display:none}.view.on{display:block}
+.card{border:0;border-bottom:1px dashed var(--line);border-radius:0;padding:12px 2px;margin:0}
+.card .hd{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.card .t{font-weight:700;font-size:12px;color:var(--mut)}
+.card .n{font-family:var(--f);font-weight:750;font-size:17px;line-height:1.2;margin:2px 0}
+.card .d{color:var(--mut);font-size:13px}
+.x{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.af{background:var(--g);color:#fff}
+.card.now{box-shadow:inset 3px 0 0 var(--c);padding-left:12px}
+.card.mensa,.card.hint{background:var(--lem);border-radius:12px;border:0;padding:12px;margin:8px 0}
+.card.hint .d{color:inherit}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pill{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:5px 11px;font:600 13px var(--f);cursor:pointer;min-height:34px}
+.pill.fav[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.pill.no[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mv{display:flex;align-items:center;gap:10px;margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:var(--soft);cursor:pointer;font-weight:700}
+.mv input{width:22px;height:22px;accent-color:var(--c);margin:0;flex:none}
+.rules{margin:8px 0 0;padding:0;list-style:none;counter-reset:r}
+.rules li{padding:8px 0 8px 36px;font-size:14px;position:relative;border-bottom:1px solid var(--line)}
+.rules li::before{counter-increment:r;content:counter(r);position:absolute;left:0;top:8px;width:24px;height:24px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
+.rules b{display:block}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 0}
+#store button[aria-pressed=true]{background:var(--c);color:#fff}
+.seg button{border:0;border-radius:10px;padding:8px;font:700 14px var(--f);background:var(--soft);color:var(--ink);cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sum{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;font-size:14px}
+.sum b{font-size:17px;white-space:nowrap}
+.bar{height:5px;background:var(--soft);border-radius:4px;overflow:hidden;flex-basis:100%}
+.bar i{display:block;height:100%;background:var(--c);transition:width .3s}
+.it{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 2px;border-bottom:1px dashed var(--line);cursor:pointer;font-size:17px}
+.it input{appearance:none;-webkit-appearance:none;width:8px;height:8px;border-radius:50%;background:var(--c);margin:0 3px;cursor:pointer}.it.done input{background:none;border:1.5px solid var(--mut);width:11px;height:11px;margin:0 1px}
+.it .q{color:var(--mut);font-size:13px;margin-left:6px}
+.it .pr{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.it.done{color:var(--mut);border-bottom:0}.it.done .nm{text-decoration:line-through}
+.grp{font:600 13px var(--f);color:var(--mut);margin:16px 0 0}
+.donebox{background:var(--done);border-top:1px dashed var(--line);margin:20px calc(-1*max(4vw,12px)) 0;padding:6px max(4vw,12px) 10px}
+.add{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:12px;padding:0 14px;margin:10px 0 4px}
+.add span{color:var(--mut);font-size:22px}
+.add input{flex:1;border:0;background:none;font:17px var(--f);color:var(--ink);padding:12px 0;outline:none}
+.btn{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:600 14px var(--f);cursor:pointer;min-height:40px;margin:14px 8px 0 0}
+.rc{border:0;border-bottom:1px dashed var(--line);border-radius:0;padding:12px 2px;margin:0;font-size:14px;scroll-margin-top:16px}
+.rc h3{font-size:17px;font-weight:750}
+.rc .k{color:var(--mut);font-size:13px;margin:4px 0 4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rc ul,.rc ol{margin:6px 0;padding-left:1.3em}
+.rc li{margin:3px 0}
+.rc.flash{animation:fl 1.2s}
+.rc.off{opacity:.55}
+@keyframes fl{from{background:var(--lem)}to{background:transparent}}
+@media(prefers-reduced-motion:reduce){.rc.flash{animation:none}.bar i{transition:none}}
+details{margin-top:12px;border-radius:12px;background:var(--soft);padding:10px 12px;font-size:14px}
+summary{cursor:pointer;font-weight:700;min-height:28px}
+details ol{padding-left:1.3em}
+.small{font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap dn">
+<button class="ar" id="prev" aria-label="Vorheriger Tag">‹</button>
+<h1 id="dname">Heute<small id="dsub">&nbsp;</small></h1>
+<button class="ar" id="next" aria-label="Nächster Tag">›</button>
+</div></header>
+<nav class="nav" id="nav"><a href="#heute">Heute</a><a href="#einkauf">Einkauf</a><a href="#gerichte">Gerichte</a></nav>
+<main><div class="wrap">
+
+<section class="view" id="v-heute">
+<div id="day"></div>
+<label class="mv"><input type="checkbox" id="mvc"> Heute 15 Minuten spazieren gewesen</label>
+<p class="small" id="mvs"></p>
+<h2>Die 5 Regeln</h2>
+<ol class="rules">
+<li><b>Keine Mahlzeit auslassen.</b>Auch ohne Hunger die Karte essen. Das bremst den Heißhunger am Abend.</li>
+<li><b>Hunger zwischendurch?</b>Gewürzgurken, Möhren, Gurke so viel du willst. Danach Quark mit Zimt.</li>
+<li><b>Süßes und Chips nicht kaufen.</b>Was nicht da ist, wird nicht gegessen. Eine Ausnahme pro Woche ist drin.</li>
+<li><b>Mensa:</b>Essen, was schmeckt, mit großer Gemüsebeilage. Kein Nachtisch, kein Softdrink.</li>
+<li><b>Jeden Tag raus.</b>15 Minuten gehen reicht, Treppe statt Aufzug. Kein Gym nötig.</li>
+</ol>
+<details><summary>10-Minuten-Programm für zuhause (optional)</summary>
+<p>Jede Übung 40 Sekunden, 20 Sekunden Pause. Langsam, ohne Springen.</p>
+<ol><li>Wand-Liegestütz</li><li>Vom Stuhl aufstehen, ohne Hände</li><li>Auf der Stelle marschieren</li><li>Wadenheben an der Wand</li><li>Po anheben in Rückenlage</li><li>Seitschritte</li><li>Vierfüßler: Arm und Bein strecken</li><li>Arme kreisen</li><li>Rumpf drehen im Sitzen</li><li>Locker gehen, tief atmen</li></ol>
+</details>
+</section>
+
+<section class="view" id="v-einkauf">
+<div class="seg" id="store"><button data-st="aldi">Aldi</button><button data-st="picnic">Picnic</button></div>
+<div class="seg" id="wk"><button data-w="0">Dieser Einkauf</button><button data-w="1">Nächster Einkauf</button></div>
+<div class="sum"><span>Im Wagen <b id="got">0,00 €</b></span><span>Gesamt ca. <b id="all">0 €</b></span><div class="bar"><i id="gbar" style="width:0"></i></div></div>
+<form class="add" id="addf"><span>+</span><input id="addi" maxlength="60" placeholder="Einen neuen Artikel" autocomplete="off"></form>
+<div id="shop"></div>
+<p class="small">Die Liste rechnet sich aus dem Wochenplan: Tauschst du ein Gericht, ändert sie sich mit. <span id="snote"></span> Öl, Salz, Pfeffer, Curry, Paprikapulver und Zimt hast du vermutlich da.</p>
+<button class="btn" id="copy">Liste kopieren</button><div class="small" id="copied"></div>
+<button class="btn" id="reroll">Andere Gerichte für diese Woche</button>
+<p class="small">Die Woche läuft immer vom Einkaufstag bis zum Tag davor. Mo bis Mi ist mittags Mensa.</p>
+</section>
+
+<section class="view" id="v-gerichte">
+<h2>Was schmeckt dir?</h2>
+<p>Herz heißt: kommt öfter. „Nicht mehr“ heißt: fliegt raus. Alles andere wechselt jede Woche.</p>
+<div id="recipes"></div>
+</section>
+
+</div></main>
+<script>
+{
+const P={
+quark:['Magerquark','500 g',500,1.09,'Kühlregal'],skyr:['Skyr natur','450 g',450,1.29,'Kühlregal'],huett:['Körniger Frischkäse','200 g',200,0.99,'Kühlregal'],jog:['Naturjoghurt 1,5 %','500 g',500,0.85,'Kühlregal'],aufs:['Hähnchenbrust-Aufschnitt','100 g',100,1.29,'Kühlregal'],hstr:['Hähnchen-Streifen, gegart','150 g',1,2.29,'Kühlregal'],hbf:['Hähnchenbrustfilet','500 g',500,4.49,'Kühlregal'],feta:['Feta','200 g',200,1.49,'Kühlregal'],mozz:['Mozzarella light','125 g',1,0.79,'Kühlregal'],eier:['Eier','10 Stück',10,2.49,'Kühlregal'],pudd:['High-Protein-Pudding','200 g',1,0.89,'Kühlregal'],
+apfel:['Äpfel','ca. 2 kg (12 Stück)',12,2.99,'Obst und Gemüse'],banane:['Bananen','ca. 1 kg (6 Stück)',6,1.39,'Obst und Gemüse'],moehre:['Möhren','1 kg',10,0.99,'Obst und Gemüse'],paprika:['Paprika','3er-Pack',3,1.99,'Obst und Gemüse'],gurke:['Salatgurke','1 Stück',1,0.79,'Obst und Gemüse'],kart:['Kartoffeln festkochend','1,5 kg',1500,1.99,'Obst und Gemüse'],
+brot:['Vollkornbrot geschnitten','500 g (10 Scheiben)',10,1.19,'Brot und Trockenes'],hafer:['Haferflocken','500 g',500,0.69,'Brot und Trockenes'],reis:['Express-Reis','250 g Beutel',1,0.99,'Brot und Trockenes'],wrap:['Vollkorn-Wraps','6 Stück',6,1.29,'Brot und Trockenes'],cous:['Couscous','500 g',500,0.99,'Brot und Trockenes'],
+thun:['Thunfisch im eigenen Saft','Dose',1,1.49,'Dosen und Gläser'],kidney:['Kidneybohnen','400 g Dose',1,0.65,'Dosen und Gläser'],kicher:['Kichererbsen','400 g Dose',1,0.69,'Dosen und Gläser'],eintopf:['Linseneintopf','800 g Dose',1,1.79,'Dosen und Gläser'],passiert:['Passierte Tomaten','500 g',500,0.49,'Dosen und Gläser'],gurken:['Gewürzgurken (Notfall-Snack)','Glas',1,1.19,'Dosen und Gläser'],
+tkg:['TK-Gemüse (Brokkoli oder Pfannengemüse)','750 g',750,1.99,'Tiefkühl'],beeren:['TK-Beerenmischung','750 g',750,2.49,'Tiefkühl'],lachs:['TK-Lachsfilets','4 Stück',4,5.99,'Tiefkühl'],fisch:['Fischstäbchen','15 Stück',15,2.49,'Tiefkühl']
+};
+const R=[
+{id:'bowl',s:'F',n:'Quark-Bowl',tm:1,k:470,p:46,i:[['quark',250],['hafer',50],['banane',.5]],st:['Quark, Haferflocken und Banane in eine Schüssel, Zimt drüber, umrühren.']},
+{id:'skyr',s:'F',n:'Skyr mit Beeren',tm:1,k:450,p:40,i:[['skyr',300],['beeren',120],['hafer',50]],st:['TK-Beeren am Vorabend in den Kühlschrank stellen oder 1 Minute in die Mikrowelle.','Mit Skyr und Haferflocken mischen.']},
+{id:'oats',s:'F',n:'Overnight Oats mit Apfel',tm:2,k:490,p:34,i:[['hafer',60],['jog',150],['quark',150],['apfel',1]],st:['Abends Haferflocken, Joghurt, Quark und 50 ml Wasser verrühren.','Apfel reinraspeln oder klein schneiden, Zimt drüber.','Über Nacht in den Kühlschrank.']},
+{id:'fbrot',m:1,s:'F',n:'Frischkäse-Brot mit Hähnchen',tm:3,k:570,p:42,i:[['brot',3],['huett',200],['aufs',50],['gurke',.5]],st:['Brot mit körnigem Frischkäse bestreichen, Aufschnitt und Gurke drauf.']},
+{id:'eier',s:'F',n:'Airfryer-Eier mit Brot',tm:12,af:1,k:470,p:27,i:[['eier',3],['brot',2],['gurke',.5]],st:['Eier in den Korb, 12 Minuten bei 150 °C (hart) oder 10 Minuten (wachsweich).','Kurz kalt abschrecken. Mit Brot und Gurke essen.']},
+{id:'boxA',s:'S',n:'Frischkäse, Apfel, Möhren',tm:1,k:330,p:26,i:[['huett',200],['apfel',1],['moehre',2]],st:['Alles in die Tasche. Möhren nur waschen.']},
+{id:'boxE',s:'S',n:'Eier und Gurke',tm:1,k:260,p:14,i:[['eier',2],['apfel',1],['gurke',.25]],st:['Eier am Vorabend im Airfryer garen (12 Min., 150 °C).','Mit Apfel und Gurkenstücken einpacken.']},
+{id:'pudd',s:'S',n:'Protein-Pudding und Banane',tm:0,k:300,p:20,i:[['pudd',1],['banane',1]],st:['Einpacken, fertig.']},
+{id:'roll',m:1,s:'S',n:'Hähnchen-Röllchen mit Apfel',tm:2,k:250,p:22,i:[['aufs',100],['gurke',.5],['apfel',1]],st:['Gurke in Stifte schneiden, mit Aufschnitt umwickeln. Apfel dazu.']},
+{id:'skyrS',s:'S',n:'Skyr mit Beeren',tm:1,k:240,p:17,i:[['skyr',150],['beeren',100],['apfel',.5]],st:['Am Vorabend in eine Box, Beeren tauen über Nacht.']},
+{id:'salat',s:'M',n:'Bohnen-Ei-Salat',tm:5,k:720,p:40,i:[['kidney',1],['eier',2],['paprika',.5],['gurke',.5],['jog',60],['brot',2]],st:['Eier am Vorabend im Airfryer garen (12 Min., 150 °C) oder schon gekochte nehmen.','Bohnen abspülen, Paprika, Gurke und Eier grob schneiden.','Mit Joghurt, Salz, Pfeffer und etwas Senf in eine Box mischen. Brot dazu.']},
+{id:'wrap',m:1,s:'M',n:'Hähnchen-Wraps',tm:5,k:630,p:47,i:[['wrap',2],['hstr',1],['paprika',1],['jog',60],['gurke',.5]],st:['Wraps mit Joghurt bestreichen.','Hähnchen-Streifen, Paprika und Gurke drauf, fest einrollen, in Folie.']},
+{id:'cous',s:'M',n:'Couscous-Salat mit Kichererbsen und Feta',tm:8,k:740,p:40,i:[['cous',60],['kicher',1],['feta',75],['paprika',.5],['gurke',.5]],st:['Couscous mit gleich viel kochendem Wasser übergießen, 5 Minuten quellen lassen.','Kichererbsen abspülen, Paprika und Gurke würfeln, Feta drüberbröseln.','Salz, Pfeffer, Spritzer Zitrone oder Essig, mischen.']},
+{id:'zeit',m:1,s:'M',n:'Brotzeit-Box',tm:3,k:650,p:55,i:[['brot',3],['aufs',100],['huett',200],['paprika',1]],st:['Brot, Aufschnitt, Frischkäse im Becher und Paprikastreifen einpacken. Gewürzgurken dazu.']},
+{id:'teller',m:1,s:'ME',n:'Mikrowellen-Teller Reis und Hähnchen',tm:5,k:680,p:45,i:[['reis',1],['hstr',1],['tkg',300]],st:['TK-Gemüse abgedeckt 4 Minuten in die Mikrowelle.','Reisbeutel anreißen, 2 Minuten in die Mikrowelle.','Hähnchen dazu, alles 1 Minute warm machen. Joghurt oder Sojasoße drüber.']},
+{id:'eintopf',s:'E',n:'Linseneintopf aus der Dose',tm:4,k:670,p:32,i:[['eintopf',1],['brot',1]],st:['Ohne Fleisch: die Sorte ohne Würstchen nehmen.','Dose in einen Topf oder eine Schüssel, 4 Minuten erhitzen.','Brot dazu.']},
+{id:'hk',m:1,s:'E',n:'Hähnchen mit Kartoffelspalten',tm:22,af:1,k:690,p:68,i:[['hbf',250],['kart',400],['jog',100],['gurke',.5]],st:['Kartoffeln ungeschält in Spalten schneiden, mit 1 TL Öl, Salz und Paprikapulver mischen.','Airfryer 200 °C: Kartoffeln 10 Minuten.','Hähnchen gewürzt dazulegen, weitere 12 Minuten, einmal wenden.','Joghurt mit Salz und Kräutern als Dip, Gurke dazu.']},
+{id:'fisch',m:1,s:'E',n:'Fischstäbchen mit Gemüse',tm:14,af:1,k:640,p:35,i:[['fisch',10],['tkg',300]],st:['Fischstäbchen in den Airfryer, 200 °C, 12 bis 14 Minuten, nach der Hälfte wenden.','TK-Gemüse nebenbei 4 Minuten in die Mikrowelle.','Gewürzgurken dazu.']},
+{id:'lachs',m:1,s:'E',n:'Lachs mit Reis und Gemüse',tm:15,af:1,k:710,p:40,i:[['lachs',1],['reis',1],['tkg',300]],st:['Lachs gefroren in den Airfryer, 180 °C, 15 Minuten, salzen.','Gemüse 4 Minuten, Reis 2 Minuten in die Mikrowelle.']},
+{id:'pizza',m:1,s:'E',n:'Wrap-Pizza aus dem Airfryer',tm:10,af:1,k:780,p:62,i:[['wrap',2],['passiert',150],['hstr',1],['mozz',1],['paprika',.5]],st:['Wraps mit passierten Tomaten bestreichen, Oregano oder Salz drauf.','Hähnchen, Paprika und zerzupften Mozzarella verteilen.','Einzeln im Airfryer bei 180 °C 5 Minuten, bis der Käse schmilzt.']},
+{id:'bwrap',s:'M',n:'Bohnen-Wraps mit Frischkäse',tm:5,k:730,p:45,i:[['wrap',2],['kidney',.5],['huett',200],['paprika',.5],['jog',60]],st:['Bohnen abspülen und mit einer Gabel grob zerdrücken, mit Joghurt, Salz und Paprikapulver mischen.','Auf die Wraps streichen, Frischkäse und Paprikastreifen drauf, fest einrollen.']},
+{id:'kq',s:'E',n:'Kartoffelspalten mit Kräuterquark und Ei',tm:22,af:1,k:720,p:52,i:[['kart',500],['quark',250],['eier',2],['gurke',.5]],st:['Kartoffeln ungeschält in Spalten, mit 1 TL Öl, Salz und Paprikapulver mischen.','Airfryer 200 °C, 20 Minuten, zweimal schütteln. Die letzten 12 Minuten 2 Eier mit in den Korb (Förmchen oder Alufolie, aufgeschlagen) oder hart in der Schale.','Quark mit etwas Wasser, Salz und Kräutern glatt rühren. Gurke dazu.']},
+{id:'rteller',s:'ME',n:'Reis-Gemüse-Teller mit Ei',tm:6,k:700,p:30,i:[['reis',1],['tkg',300],['eier',3]],st:['TK-Gemüse abgedeckt 4 Minuten in die Mikrowelle.','Reisbeutel 2 Minuten in die Mikrowelle.','3 Eier als Rührei in der Pfanne oder hart aus dem Airfryer dazu. Sojasoße drüber.']},
+{id:'vpizza',s:'E',n:'Gemüse-Wrap-Pizza aus dem Airfryer',tm:10,af:1,k:760,p:36,i:[['wrap',2],['passiert',150],['mozz',1],['feta',50],['paprika',1]],st:['Wraps mit passierten Tomaten bestreichen, Oregano oder Salz drauf.','Paprika, zerzupften Mozzarella und Feta verteilen.','Einzeln im Airfryer bei 180 °C 5 Minuten.']},
+{id:'ofen',s:'E',n:'Kichererbsen-Gemüse mit Feta',tm:18,af:1,k:770,p:35,i:[['kicher',1],['paprika',1],['tkg',250],['feta',100],['kart',200]],st:['Kartoffeln und Paprika in Stücke, Kichererbsen abgespült und TK-Gemüse dazu, mit 1 TL Öl, Salz, Paprikapulver mischen.','Airfryer 200 °C, 15 Minuten, zweimal schütteln.','Feta drüberbröseln, noch 3 Minuten.']}
+];
+const RB={};R.forEach(r=>RB[r.id]=r);
+const SL={F:'Frühstück',M:'Mittag',S:'Zwischendurch',E:'Abend'};
+const DN=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+let st={};try{st=JSON.parse(localStorage.getItem('aldiplan3'))||{}}catch(e){}
+st.rate=st.rate||{};st.veg=true;st.buy=st.buy||{};st.mv=st.mv||{};st.ov=st.ov||{};st.roll=st.roll||{};
+const save=()=>{try{localStorage.setItem('aldiplan3',JSON.stringify(st))}catch(e){}};
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const pd=x=>{const [y,m,d]=x.split('-').map(Number);return new Date(y,m-1,d)};
+let sd=st.start?pd(st.start):t0;const dd=()=>Math.round((t0-sd)/864e5);
+if(dd()<0)sd=t0;while(dd()>=7)sd=new Date(sd.getFullYear(),sd.getMonth(),sd.getDate()+7);
+st.start=ymd(sd);save();
+const today=dd();
+const dateOf=i=>new Date(sd.getFullYear(),sd.getMonth(),sd.getDate()+i);
+const wd=i=>(dateOf(i).getDay()+6)%7;
+const mon=w=>ymd(dateOf(7*w));
+const rng=seed=>{let s=seed%2147483646+1;return()=>(s=s*16807%2147483647)/2147483647};
+const hash=str=>{let h=7;for(const c of str)h=(h*31+c.charCodeAt(0))%2147483647;return h};
+const okR=x=>!(st.veg&&x.m);
+const pick=(slot,r,avoid)=>{let c=R.filter(x=>x.s.includes(slot)&&okR(x)&&st.rate[x.id]!=='no'&&!avoid.includes(x.id));if(!c.length)c=R.filter(x=>x.s.includes(slot)&&okR(x));const w=c.map(x=>st.rate[x.id]==='fav'?4:1),t=w.reduce((a,b)=>a+b,0);let v=r()*t;for(let i=0;i<c.length;i++){v-=w[i];if(v<=0)return c[i].id}return c[c.length-1].id};
+const NM={F:2,M:2,S:2,E:3};
+const week=w=>{const k=mon(w),r=rng(hash(k+'|'+(st.roll[k]||0)+(st.veg?'v':''))),out=[],prev={},menu={};
+for(const s in NM){menu[s]=[];for(let i=0;i<NM[s];i++)menu[s].push(pick(s,r,menu[s].concat(s==='E'?menu.M:[])))}
+const pickM=(s,av)=>{const c=menu[s].filter(x=>!av.includes(x));return c.length?c[Math.floor(r()*c.length)]:menu[s][0]};
+for(let d=0;d<7;d++){const day={};for(const s of ['F','M','S','E']){if(s==='M'&&wd(7*w+d)<3){day.M='mensa';continue}
+const ok=k+'|'+d+'|'+s;let id=st.ov[ok];if(!id||!RB[id]||st.rate[id]==='no'||!okR(RB[id]))id=pickM(s,[prev[s],day.M,s==='S'&&day.F==='skyr'?'skyrS':null].filter(Boolean));else r();
+day[s]=id;prev[s]=id}out.push(day)}return out};
+const W=[week(0),week(1)];
+const rebuild=()=>{W[0]=week(0);W[1]=week(1)};
+let cur=today;
+const slot=()=>{const h=now.getHours();return h<10?'F':h<14?'M':h<17?'S':'E'};
+const dayK=d=>d.F&&[d.F,d.M,d.S,d.E].reduce((a,id)=>a+(id==='mensa'?800:RB[id].k),0);
+const prepFor=next=>{const out=[];if(!next)return out;['F','M','S'].forEach(s=>{const id=next[s];if(id==='oats')out.push('Overnight Oats für morgen ansetzen (2 Min.)');if(id==='boxE')out.push('2 Eier für morgen im Airfryer, 12 Min. bei 150 °C');if(s==='M'&&id&&id!=='mensa')out.push(RB[id].n+' für morgen in eine Box ('+RB[id].tm+' Min.)');if(id==='skyr'||id==='skyrS')out.push('TK-Beeren in den Kühlschrank stellen')});return out};
+const card=(s,id,d,w)=>{if(id==='mensa')return `<div class="card mensa"><div class="hd"><span class="t">Mittag</span><span class="x">0 Min.</span></div><div class="n">Mensa</div><div class="d">Was dir schmeckt, mit großer Gemüsebeilage.</div></div>`;
+const r=RB[id],isNow=w===0&&d===today&&s===slot(),fav=st.rate[id]==='fav';
+return `<div class="card${isNow?' now':''}"><div class="hd"><span class="t">${SL[s]}${isNow?' · jetzt dran':''}</span><span class="x${r.af?' af':''}">${r.af?'Airfryer · ':''}${r.tm} Min.</span></div><div class="n">${r.n}</div><div class="d">ca. ${r.k} kcal, ${r.p} g Eiweiß</div><div class="acts"><button class="pill fav" data-fav="${id}" aria-pressed="${fav}">♥ Schmeckt mir</button><button class="pill" data-swap="${w}|${d}|${s}">Tauschen</button><button class="pill" data-r="${id}">So geht's</button></div></div>`};
+const drawDay=()=>{const w=cur>6?1:0,d=cur%7,day=W[w][d];
+const dt=dateOf(cur);document.getElementById('dname').firstChild.textContent=cur===today?'Heute':cur===today+1?'Morgen':DN[wd(cur)];
+document.getElementById('dsub').textContent=(cur===today||cur===today+1?DN[wd(cur)]+' ':'')+dt.getDate()+'.'+(dt.getMonth()+1)+'.'+(d===0?' · Einkaufstag':'')+' · ca. '+dayK(day).toLocaleString('de-DE')+' kcal';
+document.getElementById('prev').disabled=cur===0;document.getElementById('next').disabled=cur===13;
+const nx=cur<13?W[cur+1>6?1:0][(cur+1)%7]:null,pp=prepFor(nx);
+document.getElementById('day').innerHTML=['F','M','S','E'].map(s=>card(s,day[s],d,w)).join('')+(pp.length?`<div class="card hint"><span class="t">Heute Abend für morgen</span><ul style="margin:6px 0 0;padding-left:1.2em">${pp.map(x=>`<li class="d">${x}</li>`).join('')}</ul></div>`:'')+(d===6&&w===0?`<div class="card hint"><div class="d">Woche geschafft. Morgen ist Einkaufstag, die Liste ist schon fertig.</div></div>`:'');
+const mk=mon(0);document.getElementById('mvc').checked=!!st.mv[mk+'|'+d]&&w===0;document.getElementById('mvc').disabled=w===1;
+document.getElementById('mvs').textContent=`Diese Woche ${[0,1,2,3,4,5,6].filter(i=>st.mv[mk+'|'+i]).length} von 7 Tagen draußen gewesen.`};
+document.getElementById('prev').onclick=()=>{if(cur>0)cur--;drawDay();location.hash='heute'};
+document.getElementById('next').onclick=()=>{if(cur<13)cur++;drawDay();location.hash='heute'};
+document.getElementById('mvc').onchange=e=>{st.mv[mon(0)+'|'+(cur%7)]=e.target.checked;save();drawDay()};
+const showR=id=>{location.hash='gerichte';setTimeout(()=>{const el=document.getElementById('r-'+id);if(el){el.scrollIntoView({behavior:'smooth'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}},60)};
+const setRate=(id,v)=>{st.rate[id]=st.rate[id]===v?undefined:v;if(!st.rate[id])delete st.rate[id];save();rebuild();drawAll()};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.fav)setRate(b.dataset.fav,'fav');
+else if(b.dataset.no)setRate(b.dataset.no,'no');
+else if(b.dataset.r)showR(b.dataset.r);
+else if(b.dataset.swap){const [w,d,s]=b.dataset.swap.split('|'),k=mon(+w),day=W[+w][+d],avoid=[day[s],s==='E'?day.M:day.E];const r=rng(Date.now()%2147483646);st.ov[k+'|'+d+'|'+s]=pick(s,r,avoid);save();rebuild();drawAll()}
+else if(b.dataset.w){sw=+b.dataset.w;drawShop()}
+else if(b.dataset.st){st.store=b.dataset.st;save();drawShop()}
+else if(b.id==='copy'){const t=CL.join('\n'),o=document.getElementById('copied');const ok=()=>o.textContent=' Kopiert. In Picnic oder Notizen einfügen.';const fb=()=>{o.innerHTML='<textarea readonly style="width:100%;height:12em;margin-top:8px;font:14px var(--f)"></textarea>';const ta=o.firstChild;ta.value=t;ta.focus();ta.select()};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}}});
+let sw=0,CL=[];
+const drawShop=()=>{document.querySelectorAll('#wk button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.w===sw));
+const need={gurken:1};W[sw].forEach(day=>['F','M','S','E'].forEach(s=>{const r=RB[day[s]];if(r)r.i.forEach(([p,a])=>need[p]=(need[p]||0)+a)}));
+const k=mon(sw),groups={},done=[];CL=[];st.extra=st.extra||{};(st.extra[k]||[]).forEach((x,j)=>{const on=!!st.buy[k+'|x'+j],row=`<label class="it${on?' done':''}"><input type="checkbox" data-b="x${j}" ${on?'checked':''}><span class="nm">${esc(x)}</span><span></span></label>`;if(on)done.push(row);else(groups['Eigene Artikel']=groups['Eigene Artikel']||[]).push(row)});let all=0,got=0;
+Object.keys(P).forEach(p=>{if(!need[p])return;const [n,pk,u,pr,g]=P[p],cnt=Math.max(1,Math.ceil(need[p]/u-0.05)),v=cnt*pr*(st.store==='picnic'?1.1:1),on=!!st.buy[k+'|'+p];all+=v;if(on)got+=v;const row=`<label class="it${on?' done':''}"><input type="checkbox" data-b="${p}" ${on?'checked':''}><span><span class="nm">${n}</span><span class="q">${cnt>1?cnt+' × ':''}${pk}</span></span><span class="pr">${(v).toFixed(2).replace('.',',')} €</span></label>`;if(!on)CL.push(`${cnt} × ${n} (${pk})`);if(on)done.push(row);else(groups[g]=groups[g]||[]).push(row)});
+document.getElementById('shop').innerHTML=Object.entries(groups).map(([g,a])=>`<div class="grp">${g}</div>`+a.join('')).join('')+(done.length?`<div class="donebox">`+done.join('')+`</div>`:'');
+document.getElementById('got').textContent=got.toFixed(2).replace('.',',')+' €';document.getElementById('all').textContent=Math.round(all)+' €';document.getElementById('gbar').style.width=(all?got/all*100:0)+'%';
+document.querySelectorAll('#store button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===(st.store||'aldi')));document.getElementById('snote').textContent=st.store==='picnic'?'Picnic: Schätzpreise mit den Eigenmarken (Gut & Günstig), etwa 10 % über Aldi. Bei Picnic gilt ein Mindestbestellwert, schau in der App nach.':'Schätzpreise für das Aldi-Standardsortiment, Stand Dezember 2026.';
+document.getElementById('reroll').textContent=sw?'Andere Gerichte für den nächsten Einkauf':'Andere Gerichte für diese Woche'};
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('addf').onsubmit=e=>{e.preventDefault();const i=document.getElementById('addi'),v=i.value.trim();if(!v)return;const k=mon(sw);st.extra=st.extra||{};(st.extra[k]=st.extra[k]||[]).push(v);i.value='';save();drawShop()};
+document.getElementById('shop').onchange=e=>{const p=e.target.dataset.b;if(!p)return;st.buy[mon(sw)+'|'+p]=e.target.checked;save();drawShop()};
+document.getElementById('reroll').onclick=()=>{const k=mon(sw);st.roll[k]=(st.roll[k]||0)+1;Object.keys(st.ov).forEach(x=>{if(x.startsWith(k))delete st.ov[x]});save();rebuild();drawAll()};
+const drawRecipes=()=>{const ord=x=>(st.rate[x.id]==='fav'?0:st.rate[x.id]==='no'?2:1);
+document.getElementById('recipes').innerHTML=['F','M','S','E'].map(s=>`<h2>${SL[s]}</h2>`+R.filter(r=>r.s[0]===s&&okR(r)).sort((a,b)=>ord(a)-ord(b)).map(r=>`<article class="rc${st.rate[r.id]==='no'?' off':''}" id="r-${r.id}"><h3>${r.n}</h3><div class="k"><span class="x${r.af?' af':''}">${r.af?'Airfryer · ':''}${r.tm} Min.</span>ca. ${r.k} kcal, ${r.p} g Eiweiß${r.s==='ME'?' · auch abends':''}</div><ul>${r.i.map(([p,a])=>`<li>${P[p][0]}: ${a<1?'½':a} ${P[p][2]>=100?'g':P[p][1].includes('Stück')||P[p][2]>1?'Stück':'×'}</li>`).join('')}</ul><ol>${r.st.map(x=>`<li>${x}</li>`).join('')}</ol><div class="acts"><button class="pill fav" data-fav="${r.id}" aria-pressed="${st.rate[r.id]==='fav'}">♥ Schmeckt mir</button><button class="pill no" data-no="${r.id}" aria-pressed="${st.rate[r.id]==='no'}">Nicht mehr</button></div></article>`).join('')).join('')};
+const drawAll=()=>{drawDay();drawShop();drawRecipes()};
+const V=['heute','einkauf','gerichte'];
+const route=()=>{const h=location.hash.slice(1),v=V.includes(h)?h:'heute';V.forEach(x=>document.getElementById('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v))};
+window.addEventListener('hashchange',route);
+drawAll();route();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script>
+</body>
+</html>
